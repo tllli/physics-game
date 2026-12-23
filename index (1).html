@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>WIFFLE BALL 3D — GitHub Pages P2P Edition</title>
+<style>
+:root{--bg:#08131d;--gold:#ffd36b;--mint:#74e0b1;--red:#ff7777}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:#f3f7fa;font-family:Inter,system-ui,"Segoe UI",sans-serif;user-select:none}
+#view{position:absolute;inset:0}canvas{display:block;width:100%;height:100%}
+#vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 52%,#02081066 100%)}
+header{position:absolute;z-index:5;top:0;left:0;right:0;padding:12px 18px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:linear-gradient(#06111be8,#06111b80,transparent)}
+.brand{font-weight:950;letter-spacing:2px;font-size:17px}.brand span{color:var(--gold)}
+.pill{border:1px solid #587184;border-radius:999px;padding:5px 11px;color:#d8e7ee;font-size:12px;background:#0a1c29cc}
+#hud{position:absolute;z-index:4;top:58px;left:50%;transform:translateX(-50%);display:none;gap:7px;align-items:center;flex-wrap:wrap;justify-content:center;width:min(96%,860px)}
+.hudbox{background:#0a1b28e0;border:1px solid #3b5869;border-radius:11px;padding:7px 12px;min-width:72px;text-align:center;backdrop-filter:blur(8px)}
+.hudbox small{display:block;color:#91aab8;font-size:10px;letter-spacing:1px}.hudbox b{font-size:17px}
+#menu{position:absolute;z-index:10;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(120deg,#06121bf0,#081a27c8);backdrop-filter:blur(9px);padding:20px}
+.menu-card{width:min(660px,96vw);padding:clamp(22px,4vw,38px);border:1px solid #436174;border-radius:24px;background:linear-gradient(145deg,#142e40f5,#091923f5);box-shadow:0 30px 100px #0009}
+.eyebrow{color:var(--gold);letter-spacing:4px;font-size:11px;font-weight:800}.hero{font-size:clamp(32px,6vw,54px);font-weight:1000;line-height:.98;margin:10px 0}.hero em{font-style:normal;color:var(--gold)}.sub{color:#a9c0cc;line-height:1.55;margin:12px 0 20px;font-size:14px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mode{border:1px solid #426073;border-radius:15px;background:#173246;padding:16px;text-align:left;color:white;cursor:pointer;transition:.2s}.mode:hover{transform:translateY(-2px);border-color:var(--gold);background:#21445a}.mode strong{display:block;font-size:16px;margin-bottom:5px}.mode small{color:#abc1cb;line-height:1.4;font-size:12px}
+.room-bar{margin-top:14px;padding:14px;border-radius:15px;background:#0c202e;border:1px solid #355264;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.room-bar input{background:#163144;border:1px solid #4c6c80;color:white;border-radius:10px;padding:10px 12px;font-weight:800;letter-spacing:2px;text-transform:uppercase;width:140px}
+button{font:inherit}.primary{background:linear-gradient(135deg,#ffd976,#eaa93c);border:0;border-radius:11px;padding:10px 16px;color:#19222a;font-weight:900;cursor:pointer}.secondary{background:#183548;border:1px solid #46677a;border-radius:10px;padding:9px 13px;color:white;cursor:pointer}
+#waitBanner{display:none;position:absolute;z-index:8;top:132px;left:50%;transform:translateX(-50%);background:#0a1e2cf0;border:1px solid var(--gold);border-radius:16px;padding:14px 20px;text-align:center;box-shadow:0 12px 40px #0008}
+#bottom{position:absolute;z-index:4;bottom:14px;left:50%;transform:translateX(-50%);width:min(96%,920px);display:none;align-items:flex-end;justify-content:space-between;gap:12px;pointer-events:none}
+.controls{pointer-events:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#091b29e6;border:1px solid #3b596a;border-radius:16px;padding:11px 14px;backdrop-filter:blur(10px)}
+.controls label{font-size:11px;color:#abc1cb;display:block}.controls select,.controls input[type=range]{background:#183448;color:white;border:1px solid #547184;border-radius:7px;padding:5px;margin-top:3px}
+#targetPad{width:104px;height:104px;background:#0e2536;border:2px solid #5c7d92;border-radius:10px;position:relative;cursor:crosshair;touch-action:none}
+#targetZoneBox{position:absolute;inset:16px;border:1.5px dashed #74e0b1aa;pointer-events:none}
+#targetDot{width:12px;height:12px;border-radius:50%;background:var(--gold);border:2px solid #13222d;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
+#swingHint{pointer-events:none;color:white;text-align:right;text-shadow:0 2px 8px #000;font-size:12px;line-height:1.45}
+#toast{position:absolute;z-index:6;top:132px;left:50%;transform:translateX(-50%);padding:11px 22px;background:#071723f2;border:1px solid #668092;border-radius:999px;font-weight:800;opacity:0;transition:opacity .2s;white-space:nowrap;pointer-events:none}
+#pause{position:absolute;z-index:8;right:16px;top:12px;display:none}
+#result{display:none;position:absolute;z-index:9;inset:0;align-items:center;justify-content:center;background:#06111be0;backdrop-filter:blur(8px)}
+.result-card{background:#112b3c;border:1px solid #567386;border-radius:20px;padding:30px;text-align:center;width:min(420px,90vw)}
+@media(max-width:680px){.modes{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="view"></div><div id="vignette"></div>
+<header>
+  <div class="brand">⚾ <span>WIFFLE</span> BALL 3D</div>
+  <div class="pill" id="modePill">GITHUB PAGES P2P</div>
+  <div class="pill" id="rolePill">메인 메뉴</div>
+  <div class="pill" id="roomPill" style="display:none">ROOM: -</div>
+</header>
+<div id="hud">
+  <div class="hudbox"><small>INNING</small><b id="inning">1회 초</b></div>
+  <div class="hudbox"><small>BALL</small><b id="balls">0</b></div>
+  <div class="hudbox"><small>STRIKE</small><b id="strikes">0</b></div>
+  <div class="hudbox"><small>OUT</small><b id="outs">0</b></div>
+  <div class="hudbox"><small>BASES</small><b id="bases">○ ○ ○</b></div>
+  <div class="hudbox"><small>P1 (선공)</small><b id="scoreP1">0</b></div>
+  <div class="hudbox"><small>P2 (후공)</small><b id="scoreP2">0</b></div>
+</div>
+<button class="secondary" id="pause" onclick="mainMenu()">메뉴</button>
+
+<div id="waitBanner">
+  <div style="font-size:13px;color:#ffd36b;font-weight:800">상대 플레이어 대기 중...</div>
+  <div style="font-size:12px;color:#c9dde6;margin:6px 0 10px">아래 초대 링크를 친구에게 보내 동시에 접속하세요!</div>
+  <button class="primary" onclick="copyInviteLink()">초대 링크 복사</button>
+</div>
+
+<div id="bottom">
+  <div class="controls" id="pitchControls">
+    <div>
+      <label>도착 위치 (클릭/드래그)</label>
+      <div id="targetPad"><div id="targetZoneBox"></div><div id="targetDot"></div></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <label>구종
+        <select id="pitchType">
+          <option value="riser">라이징 패스트볼</option>
+          <option value="slider">와이프아웃 슬라이더</option>
+          <option value="screw">역회전 스크류볼</option>
+          <option value="drop">12-6 폭포수 드롭</option>
+        </select>
+      </label>
+      <label>회전 강도 <input id="spin" type="range" min="-1" max="1" step="0.05" value="0.85"></label>
+      <button class="primary" id="pitchBtn">투구하기 (F)</button>
+    </div>
+  </div>
+  <div class="controls" id="batControls" style="display:none">
+    <span style="font-size:12px;color:#c4d7df">마우스로 배트 조준</span>
+    <button class="primary" id="swingBtn">스윙 (SPACE)</button>
+    <button class="secondary" id="takeBtn">지켜보기</button>
+  </div>
+  <div id="swingHint">마우스로 스트라이크 존을 조준하세요.<br>좌클릭 또는 SPACE로 스윙</div>
+</div>
+<div id="toast"></div>
+
+<div id="menu"><div class="menu-card">
+  <div class="eyebrow">MLB THE SHOW STYLE • 1:1 DUEL</div>
+  <div class="hero">WIFFLE<br><em>BALL 3D</em></div>
+  <div class="sub">한쪽 구멍 뚫린 플라스틱 공의 극단적인 마그누스 커브를 읽고 타격하세요.<br>주자와 수비수는 봇이 자동 운영하며 3이닝 동안 투수·타자 진검승부를 펼칩니다.</div>
+  <div class="modes">
+    <button class="mode" onclick="startOnlineQuick()"><strong>🌐 온라인 빠른 매칭</strong><small>초대 링크를 만들어 친구에게 공유하고 1:1 대전을 시작합니다.</small></button>
+    <button class="mode" onclick="startSolo()"><strong>🤖 싱글 플레이 (vs AI)</strong><small>서버 연결 없이 혼자서 AI 투수·타자와 3이닝 경기를 즐깁니다.</small></button>
+  </div>
+  <div class="room-bar">
+    <button class="secondary" onclick="createPrivateRoom()">🔒 방 만들기 (초대 링크)</button>
+    <input id="joinCodeInput" maxlength="6" placeholder="방 코드 6자리">
+    <button class="primary" onclick="joinPrivateRoom()">방 입장</button>
+  </div>
+</div></div>
+
+<div id="result"><div class="result-card">
+  <div class="eyebrow">FINAL SCORE</div>
+  <h1 id="resultTitle">경기 종료</h1>
+  <h2 id="resultScore"></h2>
+  <p id="resultText" style="color:#a9c0cc"></p>
+  <button class="primary" onclick="requestRestart()">다시 경기</button>
+  <button class="secondary" onclick="mainMenu()">메인 메뉴</button>
+</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+
+let scene, camera, renderer, ball, batPivot, pitcherGroup, batterGroup, ballTrail;
+let fielders = [], runners = [null, null, null];
+let targetGuide, zoneOutline, reticle, previewLine;
+
+let mode = "solo"; // "solo" | "online"
+let mySeat = "p1"; // "p1" | "p2"
+let roomCode = "";
+let phase = "menu"; // "menu" | "waiting" | "pitching" | "batting" | "resolving"
+let aim = { x: 0, y: 1.05 };
+let targetNorm = { x: 0, y: 0 };
+let swingUsed = false;
+let swingAnim = 0;
+let pitchAnim = null;
+let resolveAnim = null;
+let toastTimer = null;
+
+let peer = null, conn = null, isHost = true;
+
+let game = {
+  inning: 1, maxInnings: 3, half: "top",
+  outs: 0, balls: 0, strikes: 0,
+  bases: [false, false, false],
+  scores: { p1: 0, p2: 0 },
+  phase: "PITCHING",
+  lastPitch: null
+};
+
+const MOUND_Z = -13.5;
+const PLATE_Z = 0;
+const ZONE = { xMin: -0.78, xMax: 0.78, yMin: 0.52, yMax: 1.58 };
+
+function notify(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.style.opacity = "1";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.style.opacity = "0"; }, 2400);
+}
+
+function init3D() {
+  const container = $("view");
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0b1f30);
+  scene.fog = new THREE.FogExp2(0x0b1f30, 0.0085);
+
+  camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.1, 260);
+  camera.position.set(0, 2.35, 5.4);
+  camera.lookAt(0, 1.05, -12);
+
+  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  container.innerHTML = "";
+  container.appendChild(renderer.domElement);
+
+  const hemi = new THREE.HemisphereLight(0xcfe8ff, 0x1b3b24, 1.05);
+  scene.add(hemi);
+
+  const dir = new THREE.DirectionalLight(0xfff4dc, 1.65);
+  dir.position.set(18, 32, 16);
+  dir.castShadow = true;
+  dir.shadow.mapSize.set(1024, 1024);
+  dir.shadow.camera.near = 2;
+  dir.shadow.camera.far = 95;
+  const d = 38;
+  dir.shadow.camera.left = -d;
+  dir.shadow.camera.right = d;
+  dir.shadow.camera.top = d;
+  dir.shadow.camera.bottom = -d;
+  scene.add(dir);
+
+  // Grass field
+  const grass = new THREE.Mesh(
+    new THREE.CircleGeometry(72, 64),
+    new THREE.MeshStandardMaterial({ color: 0x1f6b3a, roughness: 0.92 })
+  );
+  grass.rotation.x = -Math.PI / 2;
+  grass.position.set(0, -0.02, -26);
+  grass.receiveShadow = true;
+  scene.add(grass);
+
+  // Dirt infield
+  const dirt = new THREE.Mesh(
+    new THREE.CircleGeometry(19.5, 48),
+    new THREE.MeshStandardMaterial({ color: 0x9b6b43, roughness: 0.95 })
+  );
+  dirt.rotation.x = -Math.PI / 2;
+  dirt.position.set(0, 0.0, -11.5);
+  dirt.receiveShadow = true;
+  scene.add(dirt);
+
+  // Pitcher mound
+  const mound = new THREE.Mesh(
+    new THREE.CylinderGeometry(2.1, 2.7, 0.24, 28),
+    new THREE.MeshStandardMaterial({ color: 0xa6744a, roughness: 0.95 })
+  );
+  mound.position.set(0, 0.1, MOUND_Z);
+  mound.receiveShadow = true;
+  scene.add(mound);
+
+  // Rubber
+  const rubber = new THREE.Mesh(
+    new THREE.BoxGeometry(0.9, 0.06, 0.25),
+    new THREE.MeshStandardMaterial({ color: 0xf4f7fa, roughness: 0.5 })
+  );
+  rubber.position.set(0, 0.23, MOUND_Z);
+  scene.add(rubber);
+
+  // Home plate
+  const plate = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.42, 0.42, 0.04, 5),
+    new THREE.MeshStandardMaterial({ color: 0xf7fafc, roughness: 0.4 })
+  );
+  plate.rotation.y = Math.PI / 5;
+  plate.position.set(0, 0.02, PLATE_Z);
+  scene.add(plate);
+
+  // Bases
+  const baseCoords = [
+    [9.2, 0.06, -11.5], // 1B
+    [0, 0.06, -21.2],   // 2B
+    [-9.2, 0.06, -11.5] // 3B
+  ];
+  baseCoords.forEach(([x, y, z]) => {
+    const b = new THREE.Mesh(
+      new THREE.BoxGeometry(0.85, 0.12, 0.85),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 })
+    );
+    b.position.set(x, y, z);
+    b.rotation.y = Math.PI / 4;
+    scene.add(b);
+  });
+
+  // Foul lines & outfield fence
+  const lineMat = new THREE.LineBasicMaterial({ color: 0xeef5f8 });
+  const leftLine = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0.03, 0), new THREE.Vector3(-46, 0.03, -46)]),
+    lineMat
+  );
+  const rightLine = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0.03, 0), new THREE.Vector3(46, 0.03, -46)]),
+    lineMat
+  );
+  scene.add(leftLine, rightLine);
+
+  const wallArc = new THREE.Mesh(
+    new THREE.CylinderGeometry(54, 54, 2.4, 48, 1, true, -Math.PI * 0.78, Math.PI * 0.56),
+    new THREE.MeshStandardMaterial({ color: 0x164463, side: THREE.DoubleSide, roughness: 0.7 })
+  );
+  wallArc.position.set(0, 1.2, -10);
+  scene.add(wallArc);
+
+  // Strike zone guide
+  const zonePts = [
+    new THREE.Vector3(ZONE.xMin, ZONE.yMin, PLATE_Z),
+    new THREE.Vector3(ZONE.xMax, ZONE.yMin, PLATE_Z),
+    new THREE.Vector3(ZONE.xMax, ZONE.yMax, PLATE_Z),
+    new THREE.Vector3(ZONE.xMin, ZONE.yMax, PLATE_Z),
+    new THREE.Vector3(ZONE.xMin, ZONE.yMin, PLATE_Z)
+  ];
+  zoneOutline = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(zonePts),
+    new THREE.LineBasicMaterial({ color: 0x74e0b1 })
+  );
+  scene.add(zoneOutline);
+
+  // Pitcher target guide & preview trajectory
+  targetGuide = new THREE.Mesh(
+    new THREE.RingGeometry(0.11, 0.17, 24),
+    new THREE.MeshBasicMaterial({ color: 0xffd36b, side: THREE.DoubleSide })
+  );
+  targetGuide.position.set(0, 1.05, PLATE_Z + 0.04);
+  scene.add(targetGuide);
+
+  previewLine = new THREE.Line(
+    new THREE.BufferGeometry(),
+    new THREE.LineBasicMaterial({ color: 0xffd36b, transparent: true, opacity: 0.65 })
+  );
+  scene.add(previewLine);
+
+  // Batter reticle
+  reticle = new THREE.Mesh(
+    new THREE.RingGeometry(0.14, 0.19, 24),
+    new THREE.MeshBasicMaterial({ color: 0x74e0b1, side: THREE.DoubleSide })
+  );
+  reticle.position.set(0, 1.05, PLATE_Z + 0.15);
+  scene.add(reticle);
+
+  // Wiffle Ball
+  ball = new THREE.Mesh(
+    new THREE.SphereGeometry(0.145, 20, 20),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0.05 })
+  );
+  ball.castShadow = true;
+  ball.visible = false;
+  scene.add(ball);
+
+  ballTrail = new THREE.Line(
+    new THREE.BufferGeometry(),
+    new THREE.LineBasicMaterial({ color: 0xffd36b, transparent: true, opacity: 0.85 })
+  );
+  scene.add(ballTrail);
+
+  // Pitcher & Batter models
+  pitcherGroup = createPlayerModel(0x2b7de9);
+  pitcherGroup.position.set(0, 0.22, MOUND_Z - 0.55);
+  pitcherGroup.rotation.y = Math.PI;
+  scene.add(pitcherGroup);
+
+  batterGroup = createPlayerModel(0xe2534a);
+  batterGroup.position.set(0.95, 0, PLATE_Z + 0.45);
+  scene.add(batterGroup);
+
+  batPivot = new THREE.Group();
+  batPivot.position.set(0.55, 1.05, PLATE_Z + 0.38);
+  const batMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.032, 0.055, 1.35, 12),
+    new THREE.MeshStandardMaterial({ color: 0xf4c96b, roughness: 0.4 })
+  );
+  batMesh.rotation.z = Math.PI / 2 - 0.25;
+  batMesh.position.set(-0.55, 0.12, 0);
+  batPivot.add(batMesh);
+  scene.add(batPivot);
+
+  // Bot fielders
+  const fielderSpots = [
+    [0, 0, -13.5],    // P
+    [8.2, 0, -14.5],  // 1B
+    [5.8, 0, -24.5],  // 2B
+    [-5.8, 0, -24.5], // SS
+    [-8.2, 0, -14.5], // 3B
+    [-19, 0, -35],    // LF
+    [0, 0, -41],      // CF
+    [19, 0, -35]      // RF
+  ];
+  fielders = fielderSpots.map(([x, y, z]) => {
+    const m = createPlayerModel(0x37a876);
+    m.position.set(x, y, z);
+    m.userData.home = new THREE.Vector3(x, y, z);
+    scene.add(m);
+    return m;
+  });
+
+  // Runners
+  for (let i = 0; i < 3; i++) {
+    const r = createPlayerModel(0xffb84d);
+    r.visible = false;
+    scene.add(r);
+    runners[i] = r;
+  }
+
+  window.addEventListener("resize", () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+
+  setupTargetPad();
+  setupAiming();
+  updatePitchPreview();
+  requestAnimationFrame(animate);
+}
+
+function createPlayerModel(colorHex) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.24, 0.28, 1.15, 12),
+    new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.65 })
+  );
+  body.position.y = 0.75;
+  body.castShadow = true;
+  const head = new THREE.Mesh(
+    new THREE.SphereGeometry(0.2, 14, 14),
+    new THREE.MeshStandardMaterial({ color: 0xf0c7a4, roughness: 0.6 })
+  );
+  head.position.y = 1.54;
+  head.castShadow = true;
+  const cap = new THREE.Mesh(
+    new THREE.SphereGeometry(0.21, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.55),
+    new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.5 })
+  );
+  cap.position.y = 1.58;
+  g.add(body, head, cap);
+  return g;
+}
+
+function setupTargetPad() {
+  const pad = $("targetPad");
+  const dot = $("targetDot");
+  let dragging = false;
+
+  const updateFromEvent = e => {
+    const rect = pad.getBoundingClientRect();
+    const nx = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width) * 2 - 1));
+    const ny = Math.max(-1, Math.min(1, 1 - ((e.clientY - rect.top) / rect.height) * 2));
+    targetNorm = { x: nx, y: ny };
+    dot.style.left = `${(nx * 0.5 + 0.5) * 100}%`;
+    dot.style.top = `${(-ny * 0.5 + 0.5) * 100}%`;
+    updatePitchPreview();
+  };
+
+  pad.addEventListener("pointerdown", e => { dragging = true; pad.setPointerCapture(e.pointerId); updateFromEvent(e); });
+  pad.addEventListener("pointermove", e => { if (dragging) updateFromEvent(e); });
+  pad.addEventListener("pointerup", () => { dragging = false; });
+}
+
+function setupAiming() {
+  const view = $("view");
+  view.addEventListener("pointermove", e => {
+    if (phase !== "batting") return;
+    const nx = (e.clientX / innerWidth) * 2 - 1;
+    const ny = 1 - (e.clientY / innerHeight) * 2;
+    aim.x = Math.max(-1.25, Math.min(1.25, nx * 1.45));
+    aim.y = Math.max(0.25, Math.min(1.95, 1.05 + ny * 0.85));
+    reticle.position.set(aim.x, aim.y, PLATE_Z + 0.15);
+    batPivot.position.set(aim.x + 0.55, aim.y, PLATE_Z + 0.35);
+  });
+
+  view.addEventListener("pointerdown", e => {
+    if (e.button === 0 && phase === "batting" && !swingUsed && isMyBatterTurn()) {
+      doSwing();
+    }
+  });
+}
+
+function isMyBatterTurn() {
+  if (mode === "solo") return game.half === "top";
+  return (game.half === "top" && mySeat === "p1") || (game.half === "bottom" && mySeat === "p2");
+}
+
+function isMyPitcherTurn() {
+  if (mode === "solo") return game.half === "bottom";
+  return (game.half === "top" && mySeat === "p2") || (game.half === "bottom" && mySeat === "p1");
+}
+
+function computePitchParams() {
+  const type = $("pitchType").value;
+  const spin = parseFloat($("spin").value) || 0;
+  const targetX = targetNorm.x * 1.05;
+  const targetY = 1.05 + targetNorm.y * 0.68;
+
+  const presets = {
+    riser: { speed: 34, magnusX: -1.5 * spin, magnusY: 7.5 * Math.abs(spin) },
+    slider: { speed: 30, magnusX: -11.5 * spin, magnusY: -1.2 },
+    screw: { speed: 29, magnusX: 11.5 * spin, magnusY: -1.6 },
+    drop: { speed: 28, magnusX: -1.2 * spin, magnusY: -12.5 * Math.abs(spin) }
+  };
+  const p = presets[type] || presets.riser;
+  const flightTime = Math.abs(MOUND_Z - PLATE_Z) / p.speed;
+
+  // Ballistic compensation so Magnus curve lands near target
+  const vx0 = (targetX - 0) / flightTime - 0.5 * p.magnusX * flightTime;
+  const vy0 = (targetY - 1.55) / flightTime - 0.5 * (p.magnusY - 9.8) * flightTime;
+
+  return { type, spin, speed: p.speed, magnusX: p.magnusX, magnusY: p.magnusY, vx0, vy0, vz0: p.speed, targetX, targetY, flightTime };
+}
+
+function updatePitchPreview() {
+  const p = computePitchParams();
+  targetGuide.position.set(p.targetX, p.targetY, PLATE_Z + 0.04);
+  const pts = [];
+  const steps = 16;
+  for (let i = 0; i <= steps; i++) {
+    const t = (i / steps) * p.flightTime;
+    const x = p.vx0 * t + 0.5 * p.magnusX * t * t;
+    const y = 1.55 + p.vy0 * t + 0.5 * (p.magnusY - 9.8) * t * t;
+    const z = MOUND_Z + p.vz0 * t;
+    pts.push(new THREE.Vector3(x, y, z));
+  }
+  previewLine.geometry.setFromPoints(pts);
+}
+
+function setCameraView() {
+  if (phase === "waiting" || phase === "menu") {
+    camera.position.set(0, 4.2, 9.5);
+    camera.lookAt(0, 1.0, -11);
+    return;
+  }
+  if (isMyBatterTurn()) {
+    camera.position.set(0, 2.35, 5.4);
+    camera.lookAt(0, 1.05, -12);
+    reticle.visible = true;
+    targetGuide.visible = false;
+    previewLine.visible = false;
+  } else {
+    camera.position.set(0, 2.6, MOUND_Z - 4.4);
+    camera.lookAt(0, 1.1, PLATE_Z);
+    reticle.visible = false;
+    targetGuide.visible = true;
+    previewLine.visible = true;
+  }
+}
+
+function updateHud() {
+  $("inning").textContent = `${game.inning}회 ${game.half === "top" ? "초" : "말"}`;
+  $("balls").textContent = game.balls;
+  $("strikes").textContent = game.strikes;
+  $("outs").textContent = game.outs;
+  $("bases").textContent = game.bases.map(b => b ? "●" : "○").join(" ");
+  $("scoreP1").textContent = game.scores.p1;
+  $("scoreP2").textContent = game.scores.p2;
+  syncRunners();
+}
+
+function syncRunners() {
+  const spots = [
+    [9.2, 0, -11.5],
+    [0, 0, -21.2],
+    [-9.2, 0, -11.5]
+  ];
+  for (let i = 0; i < 3; i++) {
+    runners[i].visible = !!game.bases[i];
+    runners[i].position.set(spots[i][0], spots[i][1], spots[i][2]);
+  }
+}
+
+function resetFielders() {
+  fielders.forEach(f => f.position.copy(f.userData.home));
+}
+
+function enterGameUI(roleLabel) {
+  $("menu").style.display = "none";
+  $("hud").style.display = "flex";
+  $("bottom").style.display = "flex";
+  $("pause").style.display = "inline-block";
+  $("rolePill").textContent = roleLabel;
+}
+
+function prepareNextPitch() {
+  swingUsed = false;
+  pitchAnim = null;
+  resolveAnim = null;
+  ball.visible = false;
+  ballTrail.geometry.setFromPoints([]);
+  resetFielders();
+  setCameraView();
+  updateHud();
+
+  if (isMyPitcherTurn()) {
+    phase = "pitching";
+    $("pitchControls").style.display = "flex";
+    $("batControls").style.display = "none";
+    $("swingHint").innerHTML = "도착 위치·구종을 고르고 <b>투구하기 (F)</b>를 누르세요.";
+    updatePitchPreview();
+  } else if (isMyBatterTurn()) {
+    phase = "batting";
+    $("pitchControls").style.display = "none";
+    $("batControls").style.display = "flex";
+    $("swingHint").innerHTML = "마우스로 스트라이크 존을 조준하세요.<br>좌클릭 또는 SPACE로 스윙";
+    if (mode === "solo") {
+      setTimeout(() => {
+        if (phase === "batting" && game.half === "top") {
+          const aiPitch = generateAiPitch();
+          beginPitchAnimation(aiPitch);
+        }
+      }, 650);
+    }
+  } else {
+    phase = "waiting";
+    $("pitchControls").style.display = "none";
+    $("batControls").style.display = "none";
+    $("swingHint").textContent = "상대 플레이어의 입력을 기다리는 중...";
+  }
+}
+
+function generateAiPitch() {
+  const types = ["riser", "slider", "screw", "drop"];
+  const type = types[Math.floor(Math.random() * types.length)];
+  const spin = (Math.random() * 1.4 - 0.7);
+  const nx = Math.random() < 0.72 ? (Math.random() * 1.2 - 0.6) : (Math.random() * 1.8 - 0.9);
+  const ny = Math.random() < 0.72 ? (Math.random() * 1.1 - 0.55) : (Math.random() * 1.7 - 0.85);
+  const presets = {
+    riser: { speed: 33, magnusX: -1.5 * spin, magnusY: 7.2 * Math.abs(spin) },
+    slider: { speed: 29, magnusX: -11 * spin, magnusY: -1.2 },
+    screw: { speed: 28, magnusX: 11 * spin, magnusY: -1.5 },
+    drop: { speed: 27, magnusX: -1.2 * spin, magnusY: -12 * Math.abs(spin) }
+  };
+  const p = presets[type];
+  const targetX = nx * 1.0;
+  const targetY = 1.05 + ny * 0.62;
+  const flightTime = Math.abs(MOUND_Z - PLATE_Z) / p.speed;
+  const vx0 = targetX / flightTime - 0.5 * p.magnusX * flightTime;
+  const vy0 = (targetY - 1.55) / flightTime - 0.5 * (p.magnusY - 9.8) * flightTime;
+  return { type, spin, speed: p.speed, magnusX: p.magnusX, magnusY: p.magnusY, vx0, vy0, vz0: p.speed, targetX, targetY, flightTime };
+}
+
+function submitHumanPitch() {
+  if (phase !== "pitching" || !isMyPitcherTurn()) return;
+  const p = computePitchParams();
+  phase = "batting";
+  $("pitchControls").style.display = "none";
+  if (mode === "solo") {
+    beginPitchAnimation(p);
+  } else if (isHost) {
+    game.lastPitch = p;
+    game.phase = "BATTING";
+    sendPeer({ type: "pitch_started", pitch: p, state: game });
+    beginPitchAnimation(p);
+  } else {
+    sendPeer({ type: "pitch_submit", pitch: p });
+  }
+}
+
+function beginPitchAnimation(p) {
+  game.lastPitch = p;
+  swingUsed = false;
+  swingAnim = 0;
+  ball.visible = true;
+  ball.position.set(0, 1.55, MOUND_Z);
+  pitchAnim = {
+    params: p,
+    elapsed: 0,
+    trail: [],
+    aiSwung: false,
+    aiSwingTime: p.flightTime * (0.76 + Math.random() * 0.16)
+  };
+  if (mode === "solo" && game.half === "bottom") {
+    $("batControls").style.display = "none";
+  }
+}
+
+function doSwing() {
+  if (phase !== "batting" || swingUsed || !isMyBatterTurn()) return;
+  swingUsed = true;
+  swingAnim = 1.0;
+
+  const p = game.lastPitch;
+  if (!pitchAnim || !p) {
+    sendBatterOutcome({ type: "swing_miss", launch: { angle: 0, power: 0, dir: 0 } });
+    return;
+  }
+
+  const t = Math.min(pitchAnim.elapsed, p.flightTime);
+  const bx = p.vx0 * t + 0.5 * p.magnusX * t * t;
+  const by = 1.55 + p.vy0 * t + 0.5 * (p.magnusY - 9.8) * t * t;
+  const timingErr = Math.abs(pitchAnim.elapsed - p.flightTime * 0.92);
+  const aimDist = Math.hypot(bx - aim.x, by - aim.y);
+
+  let outcome;
+  if (timingErr < 0.24 && aimDist < 0.72) {
+    const quality = Math.max(0, 1 - aimDist / 0.72) * Math.max(0.35, 1 - timingErr / 0.24);
+    const dir = Math.max(-0.9, Math.min(0.9, (aim.x - bx) * 0.7 + (Math.random() - 0.5) * 0.45));
+    const power = 24 + quality * 28;
+    const angle = 0.22 + quality * 0.45;
+    outcome = { type: "hit", quality, launch: { angle, power, dir } };
+  } else if (timingErr < 0.34 && aimDist < 1.05) {
+    outcome = { type: "foul", launch: { angle: 0.35, power: 14, dir: (Math.random() < 0.5 ? -1 : 1) * 0.95 } };
+  } else {
+    outcome = { type: "swing_miss", launch: { angle: 0, power: 0, dir: 0 } };
+  }
+
+  sendBatterOutcome(outcome);
+}
+
+function sendBatterOutcome(outcome) {
+  if (mode === "solo" || isHost) {
+    resolveAuthoritativeOutcome(outcome);
+  } else {
+    sendPeer({ type: "swing_submit", outcome });
+  }
+}
+
+function resolveAuthoritativeOutcome(outcome) {
+  pitchAnim = null;
+  const p = game.lastPitch || { targetX: 0, targetY: 1.05 };
+  const inZone =
+    p.targetX >= ZONE.xMin && p.targetX <= ZONE.xMax &&
+    p.targetY >= ZONE.yMin && p.targetY <= ZONE.yMax;
+
+  let verdict = "STRIKE";
+  const battingSeat = game.half === "top" ? "p1" : "p2";
+
+  if (outcome.type === "take") {
+    if (inZone) {
+      game.strikes += 1;
+      verdict = "LOOKING STRIKE";
+      if (game.strikes >= 3) {
+        game.outs += 1;
+        game.balls = 0; game.strikes = 0;
+        verdict = "STRIKEOUT LOOKING";
+      }
+    } else {
+      game.balls += 1;
+      verdict = "BALL";
+      if (game.balls >= 4) {
+        advanceWalk();
+        game.balls = 0; game.strikes = 0;
+        verdict = "WALK (BB)";
+      }
+    }
+  } else if (outcome.type === "swing_miss") {
+    game.strikes += 1;
+    verdict = "SWING & MISS";
+    if (game.strikes >= 3) {
+      game.outs += 1;
+      game.balls = 0; game.strikes = 0;
+      verdict = "STRIKEOUT";
+    }
+  } else if (outcome.type === "foul") {
+    verdict = "FOUL BALL";
+    if (game.strikes < 2) game.strikes += 1;
+  } else if (outcome.type === "hit") {
+    game.balls = 0; game.strikes = 0;
+    const q = outcome.quality || 0.5;
+    const absDir = Math.abs(outcome.launch.dir || 0);
+    if (q > 0.78 && absDir < 0.72) {
+      const runs = 1 + (game.bases[0] ? 1 : 0) + (game.bases[1] ? 1 : 0) + (game.bases[2] ? 1 : 0);
+      game.scores[battingSeat] += runs;
+      game.bases = [false, false, false];
+      verdict = runs > 1 ? `GRAND/MULTI HR (${runs}점!)` : "HOME RUN!";
+    } else if (q > 0.55) {
+      advanceBases(2, battingSeat);
+      verdict = "2루타 (DOUBLE)";
+    } else if (q > 0.32) {
+      advanceBases(1, battingSeat);
+      verdict = "안타 (SINGLE)";
+    } else {
+      if (game.bases[0] && game.outs < 2) {
+        game.bases[0] = false;
+        game.outs += 2;
+        verdict = "병살타 (DP)";
+      } else {
+        game.outs += 1;
+        verdict = "땅볼 아웃";
+      }
+    }
+  }
+
+  checkHalfInningEnd();
+  const result = { verdict, launch: outcome.launch };
+  if (mode === "online" && isHost) {
+    sendPeer({ type: "play_resolved", result, state: game });
+  }
+  playResolutionAnimation(result);
+}
+
+function advanceWalk() {
+  const battingSeat = game.half === "top" ? "p1" : "p2";
+  if (game.bases[0] && game.bases[1] && game.bases[2]) {
+    game.scores[battingSeat] += 1;
+  }
+  if (game.bases[0] && game.bases[1]) game.bases[2] = true;
+  if (game.bases[0]) game.bases[1] = true;
+  game.bases[0] = true;
+}
+
+function advanceBases(count, battingSeat) {
+  for (let s = 0; s < count; s++) {
+    if (game.bases[2]) game.scores[battingSeat] += 1;
+    game.bases[2] = game.bases[1];
+    game.bases[1] = game.bases[0];
+    game.bases[0] = false;
+  }
+  game.bases[Math.min(2, count - 1)] = true;
+}
+
+function checkHalfInningEnd() {
+  if (game.outs >= 3) {
+    game.outs = 0; game.balls = 0; game.strikes = 0;
+    game.bases = [false, false, false];
+    if (game.half === "top") {
+      game.half = "bottom";
+    } else {
+      game.half = "top";
+      if (game.inning >= game.maxInnings && game.scores.p1 !== game.scores.p2) {
+        game.phase = "FINISHED";
+      } else {
+        game.inning += 1;
+      }
+    }
+  }
+}
+
+function playResolutionAnimation(result) {
+  phase = "resolving";
+  notify(result.verdict);
+  updateHud();
+
+  const l = result.launch || { angle: 0, power: 0, dir: 0 };
+  if (l.power > 0) {
+    ball.visible = true;
+    ball.position.set(0, 1.05, PLATE_Z);
+    const vx = l.dir * l.power * 0.65;
+    const vy = Math.sin(l.angle) * l.power * 0.85;
+    const vz = -Math.cos(l.angle) * l.power * 1.15;
+    resolveAnim = { vx, vy, vz, elapsed: 0, duration: 1.25 };
+  } else {
+    resolveAnim = { vx: 0, vy: 0, vz: 0, elapsed: 0, duration: 0.9 };
+  }
+}
+
+function showResultModal() {
+  phase = "menu";
+  const { p1, p2 } = game.scores;
+  $("resultScore").textContent = `P1 ${p1} : ${p2} P2`;
+  if (p1 > p2) {
+    $("resultTitle").textContent = "P1 (선공) 승리!";
+    $("resultText").textContent = "정교한 마그누스 커브와 타격 타이밍이 빛났습니다.";
+  } else if (p2 > p1) {
+    $("resultTitle").textContent = "P2 (후공) 승리!";
+    $("resultText").textContent = "끝내기 집중력으로 승부를 가져왔습니다.";
+  } else {
+    $("resultTitle").textContent = "무승부";
+    $("resultText").textContent = "팽팽한 투수전 끝에 동점으로 마무리되었습니다.";
+  }
+  $("result").style.display = "flex";
+}
+
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.033, (animate._last ? (now - animate._last) / 1000 : 0.016));
+  animate._last = now;
+
+  if (swingAnim > 0) {
+    swingAnim = Math.max(0, swingAnim - dt * 4.5);
+    batPivot.rotation.y = (1 - swingAnim) * -2.6;
+  } else {
+    batPivot.rotation.y = 0;
+  }
+
+  if (pitchAnim) {
+    pitchAnim.elapsed += dt;
+    const p = pitchAnim.params;
+    const t = pitchAnim.elapsed;
+    const x = p.vx0 * t + 0.5 * p.magnusX * t * t;
+    const y = 1.55 + p.vy0 * t + 0.5 * (p.magnusY - 9.8) * t * t;
+    const z = MOUND_Z + p.vz0 * t;
+    ball.position.set(x, Math.max(0.15, y), z);
+    pitchAnim.trail.push(ball.position.clone());
+    if (pitchAnim.trail.length > 22) pitchAnim.trail.shift();
+    ballTrail.geometry.setFromPoints(pitchAnim.trail);
+
+    if (mode === "solo" && game.half === "bottom" && !pitchAnim.aiSwung && t >= pitchAnim.aiSwingTime) {
+      pitchAnim.aiSwung = true;
+      swingAnim = 1.0;
+      const inZone = p.targetX >= ZONE.xMin && p.targetX <= ZONE.xMax && p.targetY >= ZONE.yMin && p.targetY <= ZONE.yMax;
+      if (inZone && Math.random() < 0.72) {
+        const q = 0.25 + Math.random() * 0.65;
+        resolveAuthoritativeOutcome({ type: "hit", quality: q, launch: { angle: 0.3, power: 26 + q * 22, dir: (Math.random() - 0.5) * 1.1 } });
+      } else if (inZone && Math.random() < 0.2) {
+        resolveAuthoritativeOutcome({ type: "foul", launch: { angle: 0.35, power: 13, dir: 0.9 } });
+      } else if (inZone) {
+        resolveAuthoritativeOutcome({ type: "swing_miss", launch: { angle: 0, power: 0, dir: 0 } });
+      } else {
+        resolveAuthoritativeOutcome({ type: "take", launch: { angle: 0, power: 0, dir: 0 } });
+      }
+    } else if (t >= p.flightTime + 0.08) {
+      if (mode === "solo" && game.half === "bottom") {
+        resolveAuthoritativeOutcome({ type: "take", launch: { angle: 0, power: 0, dir: 0 } });
+      } else if (isMyBatterTurn() && !swingUsed) {
+        swingUsed = true;
+        sendBatterOutcome({ type: "take", launch: { angle: 0, power: 0, dir: 0 } });
+      } else if (mode === "online" && isHost && !swingUsed) {
+        // Wait briefly for batter report; fallback after extra window
+        if (t >= p.flightTime + 0.55) {
+          swingUsed = true;
+          resolveAuthoritativeOutcome({ type: "take", launch: { angle: 0, power: 0, dir: 0 } });
+        }
+      }
+    }
+  }
+
+  if (resolveAnim) {
+    resolveAnim.elapsed += dt;
+    resolveAnim.vy -= 16.5 * dt;
+    ball.position.x += resolveAnim.vx * dt;
+    ball.position.y = Math.max(0.14, ball.position.y + resolveAnim.vy * dt);
+    ball.position.z += resolveAnim.vz * dt;
+
+    fielders.forEach(f => {
+      const target = new THREE.Vector3(
+        THREE.MathUtils.lerp(f.userData.home.x, ball.position.x, 0.25),
+        0,
+        THREE.MathUtils.lerp(f.userData.home.z, ball.position.z, 0.25)
+      );
+      f.position.lerp(target, dt * 2.2);
+    });
+
+    if (resolveAnim.elapsed >= resolveAnim.duration) {
+      resolveAnim = null;
+      if (game.phase === "FINISHED") {
+        showResultModal();
+      } else {
+        prepareNextPitch();
+      }
+    }
+  }
+
+  renderer.render(scene, camera);
+}
+
+// --- PeerJS P2P Multiplayer ---
+function initPeer(customId = null) {
+  return new Promise((resolve, reject) => {
+    if (!window.Peer) return reject(new Error("PeerJS 로드 실패"));
+    if (peer) { peer.destroy(); peer = null; }
+    const id = customId ? `wiffle3d-${customId.toLowerCase()}` : undefined;
+    peer = new Peer(id, { debug: 0 });
+    peer.on("open", () => resolve(peer.id));
+    peer.on("error", err => reject(err));
+    peer.on("connection", incoming => {
+      conn = incoming;
+      bindPeerConnection();
+    });
+  });
+}
+
+function bindPeerConnection() {
+  if (!conn) return;
+  conn.on("open", () => {
+    if (isHost) {
+      game = {
+        inning: 1, maxInnings: 3, half: "top",
+        outs: 0, balls: 0, strikes: 0,
+        bases: [false, false, false],
+        scores: { p1: 0, p2: 0 },
+        phase: "PITCHING"
+      };
+      sendPeer({ type: "room_ready", state: game });
+      $("waitBanner").style.display = "none";
+      $("result").style.display = "none";
+      prepareNextPitch();
+    }
+  });
+  conn.on("data", msg => handlePeerMessage(msg));
+  conn.on("close", () => notify("상대방의 연결이 끊겼습니다."));
+}
+
+function sendPeer(payload) {
+  if (conn && conn.open) conn.send(payload);
+}
+
+function makeRoomCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "";
+  for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  return code;
+}
+
+function handlePeerMessage(msg) {
+  if (!msg || !msg.type) return;
+  if (msg.type === "room_ready") {
+    game = msg.state;
+    $("waitBanner").style.display = "none";
+    $("result").style.display = "none";
+    prepareNextPitch();
+  } else if (msg.type === "pitch_submit" && isHost) {
+    const p = msg.pitch;
+    game.lastPitch = p;
+    game.phase = "BATTING";
+    sendPeer({ type: "pitch_started", pitch: p, state: game });
+    beginPitchAnimation(p);
+  } else if (msg.type === "pitch_started") {
+    game = msg.state;
+    updateHud();
+    beginPitchAnimation(msg.pitch);
+  } else if (msg.type === "swing_submit" && isHost) {
+    resolveAuthoritativeOutcome(msg.outcome);
+  } else if (msg.type === "play_resolved") {
+    game = msg.state;
+    playResolutionAnimation(msg.result);
+  } else if (msg.type === "reset_game" && isHost) {
+    game = {
+      inning: 1, maxInnings: 3, half: "top",
+      outs: 0, balls: 0, strikes: 0,
+      bases: [false, false, false],
+      scores: { p1: 0, p2: 0 },
+      phase: "PITCHING"
+    };
+    sendPeer({ type: "room_ready", state: game });
+    $("result").style.display = "none";
+    prepareNextPitch();
+  }
+}
+
+function startSolo() {
+  mode = "solo";
+  isHost = true;
+  mySeat = "p1";
+  $("roomPill").style.display = "none";
+  $("waitBanner").style.display = "none";
+  enterGameUI("SINGLE PLAYER VS AI");
+  game = { inning: 1, maxInnings: 3, half: "top", outs: 0, balls: 0, strikes: 0, bases: [false, false, false], scores: { p1: 0, p2: 0 }, phase: "PITCHING" };
+  prepareNextPitch();
+}
+
+async function startOnlineQuick() {
+  await createPrivateRoom();
+}
+
+async function createPrivateRoom() {
+  mode = "online";
+  isHost = true;
+  mySeat = "p1";
+  roomCode = makeRoomCode();
+  $("roomPill").style.display = "inline-block";
+  $("roomPill").textContent = `ROOM: ${roomCode}`;
+  enterGameUI("P2P ONLINE HOST");
+  game = { inning: 1, maxInnings: 3, half: "top", outs: 0, balls: 0, strikes: 0, bases: [false, false, false], scores: { p1: 0, p2: 0 }, phase: "WAITING" };
+  phase = "waiting";
+  $("waitBanner").style.display = "block";
+  setCameraView();
+  updateHud();
+  try {
+    await initPeer(roomCode);
+    notify(`방(${roomCode}) 생성 완료! 초대 링크를 공유하세요.`);
+  } catch (e) {
+    notify("방 생성 실패: 새로고침 후 다시 시도해 주세요.");
+  }
+}
+
+async function joinPrivateRoom(codeArg) {
+  const code = (codeArg || $("joinCodeInput").value).trim().toUpperCase();
+  if (!code) return alert("방 코드를 입력하세요.");
+  mode = "online";
+  isHost = false;
+  mySeat = "p2";
+  roomCode = code;
+  $("roomPill").style.display = "inline-block";
+  $("roomPill").textContent = `ROOM: ${roomCode}`;
+  enterGameUI("P2P ONLINE GUEST");
+  game = { inning: 1, maxInnings: 3, half: "top", outs: 0, balls: 0, strikes: 0, bases: [false, false, false], scores: { p1: 0, p2: 0 }, phase: "WAITING" };
+  phase = "waiting";
+  $("waitBanner").style.display = "block";
+  setCameraView();
+  updateHud();
+  try {
+    await initPeer();
+    conn = peer.connect(`wiffle3d-${code.toLowerCase()}`, { reliable: true });
+    bindPeerConnection();
+    notify(`방(${code})에 접속 중...`);
+  } catch (e) {
+    notify("방 접속 실패: 코드를 확인해 주세요.");
+  }
+}
+
+function copyInviteLink() {
+  const baseUrl = `${location.origin}${location.pathname}`;
+  const url = `${baseUrl}?room=${roomCode}`;
+  navigator.clipboard?.writeText(url);
+  notify("초대 링크가 복사되었습니다! 친구에게 공유하세요.");
+}
+
+function mainMenu() {
+  phase = "menu";
+  $("menu").style.display = "flex";
+  $("hud").style.display = "none";
+  $("bottom").style.display = "none";
+  $("pause").style.display = "none";
+  $("waitBanner").style.display = "none";
+  $("result").style.display = "none";
+  if (ball) ball.visible = false;
+  if (ballTrail) ballTrail.geometry.setFromPoints([]);
+}
+
+function requestRestart() {
+  if (mode === "solo") startSolo();
+  else if (isHost) {
+    game = { inning: 1, maxInnings: 3, half: "top", outs: 0, balls: 0, strikes: 0, bases: [false, false, false], scores: { p1: 0, p2: 0 }, phase: "PITCHING" };
+    sendPeer({ type: "reset_game", state: game });
+    $("result").style.display = "none";
+    prepareNextPitch();
+  } else {
+    sendPeer({ type: "reset_game" });
+  }
+}
+
+$("pitchBtn").onclick = submitHumanPitch;
+$("swingBtn").onclick = doSwing;
+$("takeBtn").onclick = () => {
+  if (phase === "batting" && !swingUsed && isMyBatterTurn()) {
+    swingUsed = true;
+    sendBatterOutcome({ type: "take", launch: { angle: 0, power: 0, dir: 0 } });
+  }
+};
+["pitchType", "spin"].forEach(id => $(id).addEventListener("input", updatePitchPreview));
+window.addEventListener("keydown", e => {
+  if (e.code === "Space") { e.preventDefault(); doSwing(); }
+  if (e.key.toLowerCase() === "f") submitHumanPitch();
+  if (e.key === "Escape" && phase !== "menu") mainMenu();
+});
+
+init3D();
+const urlRoom = new URLSearchParams(location.search).get("room");
+if (urlRoom) {
+  $("joinCodeInput").value = urlRoom.toUpperCase();
+  setTimeout(() => joinPrivateRoom(urlRoom), 350);
+}
+</script>
+</body>
+</html>
