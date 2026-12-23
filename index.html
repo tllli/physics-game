@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>WIFFLE BALL 3D — Online Stadium Edition</title>
+<style>
+:root{--bg:#08131d;--gold:#ffd36b;--mint:#74e0b1;--red:#ff7777}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:#f3f7fa;font-family:Inter,system-ui,"Segoe UI",sans-serif;user-select:none}
+#view{position:absolute;inset:0}canvas{display:block;width:100%;height:100%}
+#vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 52%,#02081066 100%)}
+header{position:absolute;z-index:5;top:0;left:0;right:0;padding:12px 18px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:linear-gradient(#06111be8,#06111b80,transparent)}
+.brand{font-weight:950;letter-spacing:2px;font-size:17px}.brand span{color:var(--gold)}
+.pill{border:1px solid #587184;border-radius:999px;padding:5px 11px;color:#d8e7ee;font-size:12px;background:#0a1c29cc}
+#hud{position:absolute;z-index:4;top:58px;left:50%;transform:translateX(-50%);display:none;gap:7px;align-items:center;flex-wrap:wrap;justify-content:center;width:min(96%,860px)}
+.hudbox{background:#0a1b28e0;border:1px solid #3b5869;border-radius:11px;padding:7px 12px;min-width:72px;text-align:center;backdrop-filter:blur(8px)}
+.hudbox small{display:block;color:#91aab8;font-size:10px;letter-spacing:1px}.hudbox b{font-size:17px}
+#menu{position:absolute;z-index:10;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(120deg,#06121bf0,#081a27c8);backdrop-filter:blur(9px);padding:20px}
+.menu-card{width:min(660px,96vw);padding:clamp(22px,4vw,38px);border:1px solid #436174;border-radius:24px;background:linear-gradient(145deg,#142e40f5,#091923f5);box-shadow:0 30px 100px #0009}
+.eyebrow{color:var(--gold);letter-spacing:4px;font-size:11px;font-weight:800}.hero{font-size:clamp(32px,6vw,54px);font-weight:1000;line-height:.98;margin:10px 0}.hero em{font-style:normal;color:var(--gold)}.sub{color:#a9c0cc;line-height:1.55;margin:12px 0 20px;font-size:14px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mode{border:1px solid #426073;border-radius:15px;background:#173246;padding:16px;text-align:left;color:white;cursor:pointer;transition:.2s}.mode:hover{transform:translateY(-2px);border-color:var(--gold);background:#21445a}.mode strong{display:block;font-size:16px;margin-bottom:5px}.mode small{color:#abc1cb;line-height:1.4;font-size:12px}
+.room-bar{margin-top:14px;padding:14px;border-radius:15px;background:#0c202e;border:1px solid #355264;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.room-bar input{background:#163144;border:1px solid #4c6c80;color:white;border-radius:10px;padding:10px 12px;font-weight:800;letter-spacing:2px;text-transform:uppercase;width:140px}
+button{font:inherit}.primary{background:linear-gradient(135deg,#ffd976,#eaa93c);border:0;border-radius:11px;padding:10px 16px;color:#19222a;font-weight:900;cursor:pointer}.secondary{background:#183548;border:1px solid #46677a;border-radius:10px;padding:9px 13px;color:white;cursor:pointer}
+#waitBanner{display:none;position:absolute;z-index:8;top:132px;left:50%;transform:translateX(-50%);background:#0a1e2cf0;border:1px solid var(--gold);border-radius:16px;padding:14px 20px;text-align:center;box-shadow:0 12px 40px #0008}
+#bottom{position:absolute;z-index:4;bottom:14px;left:50%;transform:translateX(-50%);width:min(96%,920px);display:none;align-items:flex-end;justify-content:space-between;gap:12px;pointer-events:none}
+.controls{pointer-events:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#091b29e6;border:1px solid #3b596a;border-radius:16px;padding:11px 14px;backdrop-filter:blur(10px)}
+.controls label{font-size:11px;color:#abc1cb;display:block}.controls select,.controls input[type=range]{background:#183448;color:white;border:1px solid #547184;border-radius:7px;padding:5px;margin-top:3px}
+#targetPad{width:104px;height:104px;background:#0e2536;border:2px solid #5c7d92;border-radius:10px;position:relative;cursor:crosshair;touch-action:none}
+#targetZoneBox{position:absolute;inset:16px;border:1.5px dashed #74e0b1aa;pointer-events:none}
+#targetDot{width:12px;height:12px;border-radius:50%;background:var(--gold);border:2px solid #13222d;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
+#swingHint{pointer-events:none;color:white;text-align:right;text-shadow:0 2px 8px #000;font-size:12px;line-height:1.45}
+#toast{position:absolute;z-index:6;top:132px;left:50%;transform:translateX(-50%);padding:11px 22px;background:#071723f2;border:1px solid #668092;border-radius:999px;font-weight:800;opacity:0;transition:opacity .2s;white-space:nowrap;pointer-events:none}
+#pause{position:absolute;z-index:8;right:16px;top:12px;display:none}
+#result{display:none;position:absolute;z-index:9;inset:0;align-items:center;justify-content:center;background:#06111be0;backdrop-filter:blur(8px)}
+.result-card{background:#112b3c;border:1px solid #567386;border-radius:20px;padding:30px;text-align:center;width:min(420px,90vw)}
+@media(max-width:680px){.modes{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="view"></div><div id="vignette"></div>
+<header>
+  <div class="brand">⚾ <span>WIFFLE</span> BALL 3D</div>
+  <div class="pill" id="modePill">STADIUM EDITION</div>
+  <div class="pill" id="rolePill">메인 메뉴</div>
+  <div class="pill" id="roomPill" style="display:none">ROOM: -</div>
+</header>
+<div id="hud">
+  <div class="hudbox"><small>INNING</small><b id="inning">1회 초</b></div>
+  <div class="hudbox"><small>BALL</small><b id="balls">0</b></div>
+  <div class="hudbox"><small>STRIKE</small><b id="strikes">0</b></div>
+  <div class="hudbox"><small>OUT</small><b id="outs">0</b></div>
+  <div class="hudbox"><small>BASES</small><b id="bases">○ ○ ○</b></div>
+  <div class="hudbox"><small>P1 (선공)</small><b id="scoreP1">0</b></div>
+  <div class="hudbox"><small>P2 (후공)</small><b id="scoreP2">0</b></div>
+</div>
+<button class="secondary" id="pause" onclick="mainMenu()">메뉴</button>
+
+<div id="waitBanner">
+  <div style="font-size:13px;color:#ffd36b;font-weight:800">상대 플레이어 대기 중...</div>
+  <div style="font-size:12px;color:#c9dde6;margin:6px 0 10px">아래 초대 링크를 친구에게 보내 동시에 접속하세요!</div>
+  <button class="primary" onclick="copyInviteLink()">초대 링크 복사</button>
+</div>
+
+<div id="bottom">
+  <div class="controls" id="pitchControls">
+    <div>
+      <label>도착 위치 (클릭/드래그)</label>
+      <div id="targetPad"><div id="targetZoneBox"></div><div id="targetDot"></div></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <label>구종
+        <select id="pitchType">
+          <option value="riser">라이징 패스트볼</option>
+          <option value="slider">와이프아웃 슬라이더</option>
+          <option value="screw">역회전 스크류볼</option>
+          <option value="drop">12-6 폭포수 드롭</option>
+        </select>
+      </label>
+      <label>회전 강도 <input id="spin" type="range" min="-1" max="1" step="0.05" value="0.85"></label>
+      <button class="primary" id="pitchBtn">투구하기 (F)</button>
+    </div>
+  </div>
+  <div class="controls" id="batControls" style="display:none">
+    <span style="font-size:12px;color:#c4d7df">마우스로 배트 조준</span>
+    <button class="primary" id="swingBtn">스윙 (SPACE)</button>
+    <button class="secondary" id="takeBtn">지켜보기</button>
+  </div>
+  <div id="swingHint">마우스로 스트라이크 존을 조준하세요.<br>좌클릭 또는 SPACE로 스윙</div>
+</div>
+<div id="toast"></div>
+
+<div id="menu"><div class="menu-card">
+  <div class="eyebrow">MLB THE SHOW STYLE • 1:1 DUEL</div>
+  <div class="hero">WIFFLE<br><em>BALL 3D</em></div>
+  <div class="sub">한쪽 구멍 뚫린 플라스틱 공의 극단적인 마그누스 커브를 읽고 타격하세요.<br>주자와 수비수는 봇이 자동 운영하며 3이닝 동안 투수·타자 진검승부를 펼칩니다.</div>
+  <div class="modes">
+    <button class="mode" onclick="startOnlineQuick()"><strong>🌐 온라인 빠른 매칭</strong><small>초대 링크를 만들어 친구에게 공유하고 1:1 대전을 시작합니다.</small></button>
+    <button class="mode" onclick="startSolo()"><strong>🤖 싱글 플레이 (vs AI)</strong><small>서버 연결 없이 혼자서 AI 투수·타자와 3이닝 경기를 즐깁니다.</small></button>
+  </div>
+  <div class="room-bar">
+    <button class="secondary" onclick="createPrivateRoom()">🔒 방 만들기 (초대 링크)</button>
+    <input id="joinCodeInput" maxlength="6" placeholder="방 코드 6자리">
+    <button class="primary" onclick="joinPrivateRoom()">방 입장</button>
+  </div>
+</div></div>
+
+<div id="result"><div class="result-card">
+  <div class="eyebrow">FINAL SCORE</div>
+  <h1 id="resultTitle">경기 종료</h1>
+  <h2 id="resultScore"></h2>
+  <p id="resultText" style="color:#a9c0cc"></p>
+  <button class="primary" onclick="requestRestart()">다시 경기</button>
+  <button class="secondary" onclick="mainMenu()">메인 메뉴</button>
+</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const playerToken = sessionStorage.getItem("wiffle_token") || (() => {
+  const t = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  sessionStorage.setItem("wiffle_token", t);
+  return t;
+})();
+
+let peer = null, conn = null, isHost = false, pendingOutcome = null;
+
+function initPeer(customId = null) {
+  return new Promise((resolve, reject) => {
+    if (!window.Peer) return reject(new Error("PeerJS 로드 실패"));
+    if (peer) { peer.destroy(); peer = null; }
+    const id = customId ? `wiffle3d-${customId.toLowerCase()}` : undefined;
+    peer = new Peer(id, { debug: 0 });
+    peer.on("open", () => resolve(peer.id));
+    peer.on("error", err => reject(err));
+    peer.on("connection", incoming => {
+      conn = incoming;
+      bindPeerConnection();
+    });
+  });
+}
+
+function bindPeerConnection() {
+  if (!conn) return;
+  conn.on("open", () => {
+    if (isHost) {
+      game = {
+        inning: 1, maxInnings: 3, half: "top",
+        outs: 0, balls: 0, strikes: 0,
+        bases: [false, false, false],
+        scores: { p1: 0, p2: 0 },
+        phase: "PITCHING"
+      };
+      sendPeer({ type: "room_ready", state: game });
+      $("waitBanner").style.display = "none";
+      $("result").style.display = "none";
+      prepareNextPitch();
+    }
+  });
+  conn.on("data", msg => handlePeerMessage(msg));
+  conn.on("close", () => notify("상대방의 연결이 끊겼습니다."));
+}
+
+function sendPeer(payload) {
+  if (conn && conn.open) conn.send(payload);
+}
+
+function makeRoomCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "";
+  for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  return code;
+}
+
+function handlePeerMessage(msg) {
+  if (!msg || !msg.type) return;
+  if (msg.type === "room_ready") {
+    game = msg.state;
+    $("waitBanner").style.display = "none";
+    $("result").style.display = "none";
+    prepareNextPitch();
+  } else if (msg.type === "pitch_submit" && isHost) {
+    const p = msg.pitch;
+    game.lastPitch = p;
+    game.phase = "BATTING";
+    sendPeer({ type: "pitch_started", pitch: p, state: game });
+    beginPitchAnimation(p);
+  } else if (msg.type === "pitch_started") {
+    game = msg.state;
+    updateHud();
+    beginPitchAnimation(msg.pitch);
+  } else if (msg.type === "swing_submit" && isHost) {
+    resolveAuthoritativeOutcome(msg.outcome);
+  } else if (msg.type === "play_resolved") {
+    game = msg.state;
+    playResolutionAnimation(msg.result);
+  } else if (msg.type === "reset_game" && isHost) {
+    game = {
+      inning: 1, maxInnings: 3, half: "top",
+      outs: 0, balls: 0, strikes: 0,
+      bases: [false, false, false],
+      scores: { p1: 0, p2: 0 },
+      phase: "PITCHING"
+    };
+    sendPeer({ type: "room_ready", state: game });
+    $("result").style.display = "none";
+    prepareNextPitch();
+  }
+}
+
+$("pitchBtn").onclick = submitHumanPitch;
+$("swingBtn").onclick = doSwing;
+$("takeBtn").onclick = () => {
+  if (phase === "batting" && !swingUsed && isMyBatterTurn()) {
+    swingUsed = true;
+    sendBatterOutcome({ type: "take", launch: { angle: 0, power: 0, dir: 0 } });
+  }
+};
+["pitchType", "spin"].forEach(id => $(id).addEventListener("input", updatePitchPreview));
+window.addEventListener("keydown", e => {
+  if (e.code === "Space") { e.preventDefault(); doSwing(); }
+  if (e.key.toLowerCase() === "f") submitHumanPitch();
+  if (e.key === "Escape" && phase !== "menu") mainMenu();
+});
+
+init3D();
+const urlRoom = new URLSearchParams(location.search).get("room");
+if (urlRoom) {
+  $("joinCodeInput").value = urlRoom.toUpperCase();
+  setTimeout(() => joinPrivateRoom(urlRoom), 350);
+}
+</script>
+</body>
+</html>
