@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>WIFFLE BALL 3D — GitHub Pages P2P Edition</title>
+<title>WIFFLE BALL 3D — GitHub Pages P2P Edition v3</title>
 <style>
 :root{--bg:#08131d;--gold:#ffd36b;--mint:#74e0b1;--red:#ff7777}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:#f3f7fa;font-family:Inter,system-ui,"Segoe UI",sans-serif;user-select:none}
@@ -910,7 +910,7 @@ function animate(now) {
     }
   }
 
-  renderer.render(scene, camera);
+  if (renderer && scene && camera) renderer.render(scene, camera);
 }
 
 // --- PeerJS P2P Multiplayer ---
@@ -1035,7 +1035,7 @@ async function createPrivateRoom() {
 
 async function joinPrivateRoom(codeArg) {
   const code = (codeArg || $("joinCodeInput").value).trim().toUpperCase();
-  if (!code) return alert("방 코드를 입력하세요.");
+  if (!code) { notify("방 코드를 입력하세요."); return; }
   mode = "online";
   isHost = false;
   mySeat = "p2";
@@ -1104,7 +1104,28 @@ window.addEventListener("keydown", e => {
   if (e.key === "Escape" && phase !== "menu") mainMenu();
 });
 
-init3D();
+window.addEventListener("error", e => {
+  notify("오류: " + (e.message || "스크립트 오류"));
+});
+window.addEventListener("unhandledrejection", e => {
+  notify("연결 오류: " + (e.reason?.message || e.reason || "비동기 오류"));
+});
+
+try {
+  init3D();
+} catch (err) {
+  console.error(err);
+  notify("3D 초기화 실패(2D 대기 모드로 전환): " + err.message);
+}
+
+const menuEl = $("menu");
+if (menuEl) {
+  menuEl.querySelectorAll("button.mode")[0]?.addEventListener("click", startOnlineQuick);
+  menuEl.querySelectorAll("button.mode")[1]?.addEventListener("click", startSolo);
+  menuEl.querySelector(".room-bar button.secondary")?.addEventListener("click", createPrivateRoom);
+  menuEl.querySelector(".room-bar button.primary")?.addEventListener("click", () => joinPrivateRoom());
+}
+
 const urlRoom = new URLSearchParams(location.search).get("room");
 if (urlRoom) {
   $("joinCodeInput").value = urlRoom.toUpperCase();
